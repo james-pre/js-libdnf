@@ -3,11 +3,7 @@
 #include "common.hxx"
 #include "js-data.hxx"
 
-static void setCallback(
-	const Object &options,
-	const char *name,
-	FunctionReference &target)
-{
+static void setCallback(const Object &options, const char *name, FunctionReference &target) {
 	if (!options.Has(name))
 		return;
 
@@ -22,32 +18,24 @@ static void setCallback(
 	target = Persistent(value.As<Function>());
 }
 
-class PackageDownloadCallbacks final : public libdnf5::repo::DownloadCallbacks
-{
-public:
-	PackageDownloadCallbacks(const Env &env, const Object &options)
-		: env(env)
-	{
+class PackageDownloadCallbacks final : public libdnf5::repo::DownloadCallbacks {
+  public:
+	PackageDownloadCallbacks(const Env &env, const Object &options) : env(env) {
 		setCallback(options, "onDownload", onDownload);
 		setCallback(options, "onProgress", onProgress);
 		setCallback(options, "onEnd", onEnd);
 		setCallback(options, "onMirrorFailure", onMirrorFailure);
 	}
 
-private:
+  private:
 	Env env;
 	FunctionReference onDownload;
 	FunctionReference onProgress;
 	FunctionReference onEnd;
 	FunctionReference onMirrorFailure;
 
-	void *add_new_download(
-		void *user_data,
-		const char *description,
-		double total_to_download) override
-	{
-		if (!onDownload.IsEmpty())
-		{
+	void *add_new_download(void *user_data, const char *description, double total_to_download) override {
+		if (!onDownload.IsEmpty()) {
 			onDownload.Call({
 				fromNullableString(env, description),
 				Number::New(env, total_to_download),
@@ -57,13 +45,8 @@ private:
 		return nullptr;
 	}
 
-	int progress(
-		void *user_cb_data,
-		double total_to_download,
-		double downloaded) override
-	{
-		if (!onProgress.IsEmpty())
-		{
+	int progress(void *user_cb_data, double total_to_download, double downloaded) override {
+		if (!onProgress.IsEmpty()) {
 			onProgress.Call({
 				Number::New(env, total_to_download),
 				Number::New(env, downloaded),
@@ -73,13 +56,8 @@ private:
 		return 0;
 	}
 
-	int end(
-		void *user_cb_data,
-		TransferStatus status,
-		const char *msg) override
-	{
-		if (!onEnd.IsEmpty())
-		{
+	int end(void *user_cb_data, TransferStatus status, const char *msg) override {
+		if (!onEnd.IsEmpty()) {
 			onEnd.Call({
 				Number::New(env, static_cast<int>(status)),
 				fromNullableString(env, msg),
@@ -89,14 +67,8 @@ private:
 		return 0;
 	}
 
-	int mirror_failure(
-		void *user_cb_data,
-		const char *msg,
-		const char *url,
-		const char *metadata) override
-	{
-		if (!onMirrorFailure.IsEmpty())
-		{
+	int mirror_failure(void *user_cb_data, const char *msg, const char *url, const char *metadata) override {
+		if (!onMirrorFailure.IsEmpty()) {
 			onMirrorFailure.Call({
 				fromNullableString(env, msg),
 				fromNullableString(env, url),
@@ -108,12 +80,9 @@ private:
 	}
 };
 
-class PackageTransactionCallbacks final : public libdnf5::rpm::TransactionCallbacks
-{
-public:
-	PackageTransactionCallbacks(const Env &env, const Object &options)
-		: env(env)
-	{
+class PackageTransactionCallbacks final : public libdnf5::rpm::TransactionCallbacks {
+  public:
+	PackageTransactionCallbacks(const Env &env, const Object &options) : env(env) {
 		setCallback(options, "onBeforeBegin", onBeforeBegin);
 		setCallback(options, "onAfterComplete", onAfterComplete);
 
@@ -143,7 +112,7 @@ public:
 		setCallback(options, "onVerifyStop", onVerifyStop);
 	}
 
-private:
+  private:
 	Env env;
 
 	FunctionReference onBeforeBegin;
@@ -174,40 +143,29 @@ private:
 	FunctionReference onVerifyStart;
 	FunctionReference onVerifyStop;
 
-	Value fromOptionalTxPackage(const libdnf5::base::TransactionPackage *item) const
-	{
+	Value fromOptionalTxPackage(const libdnf5::base::TransactionPackage *item) const {
 		if (!item)
 			return env.Null();
 
 		return fromTxPackage(env, *item);
 	}
 
-	String fromScriptType(ScriptType type) const
-	{
-		return String::New(
-			env,
-			libdnf5::rpm::TransactionCallbacks::script_type_to_string(type));
+	String fromScriptType(ScriptType type) const {
+		return String::New(env, libdnf5::rpm::TransactionCallbacks::script_type_to_string(type));
 	}
 
-	void before_begin(uint64_t total) override
-	{
+	void before_begin(uint64_t total) override {
 		if (!onBeforeBegin.IsEmpty())
 			onBeforeBegin.Call({BigInt::New(env, total)});
 	}
 
-	void after_complete(bool success) override
-	{
+	void after_complete(bool success) override {
 		if (!onAfterComplete.IsEmpty())
 			onAfterComplete.Call({Boolean::New(env, success)});
 	}
 
-	void install_progress(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t amount,
-		uint64_t total) override
-	{
-		if (!onInstallProgress.IsEmpty())
-		{
+	void install_progress(const libdnf5::base::TransactionPackage &item, uint64_t amount, uint64_t total) override {
+		if (!onInstallProgress.IsEmpty()) {
 			onInstallProgress.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, amount),
@@ -216,12 +174,8 @@ private:
 		}
 	}
 
-	void install_start(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t total) override
-	{
-		if (!onInstallStart.IsEmpty())
-		{
+	void install_start(const libdnf5::base::TransactionPackage &item, uint64_t total) override {
+		if (!onInstallStart.IsEmpty()) {
 			onInstallStart.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, total),
@@ -229,13 +183,8 @@ private:
 		}
 	}
 
-	void install_stop(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t amount,
-		uint64_t total) override
-	{
-		if (!onInstallStop.IsEmpty())
-		{
+	void install_stop(const libdnf5::base::TransactionPackage &item, uint64_t amount, uint64_t total) override {
+		if (!onInstallStop.IsEmpty()) {
 			onInstallStop.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, amount),
@@ -244,10 +193,8 @@ private:
 		}
 	}
 
-	void transaction_progress(uint64_t amount, uint64_t total) override
-	{
-		if (!onTransactionProgress.IsEmpty())
-		{
+	void transaction_progress(uint64_t amount, uint64_t total) override {
+		if (!onTransactionProgress.IsEmpty()) {
 			onTransactionProgress.Call({
 				BigInt::New(env, amount),
 				BigInt::New(env, total),
@@ -255,25 +202,18 @@ private:
 		}
 	}
 
-	void transaction_start(uint64_t total) override
-	{
+	void transaction_start(uint64_t total) override {
 		if (!onTransactionStart.IsEmpty())
 			onTransactionStart.Call({BigInt::New(env, total)});
 	}
 
-	void transaction_stop(uint64_t total) override
-	{
+	void transaction_stop(uint64_t total) override {
 		if (!onTransactionStop.IsEmpty())
 			onTransactionStop.Call({BigInt::New(env, total)});
 	}
 
-	void uninstall_progress(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t amount,
-		uint64_t total) override
-	{
-		if (!onUninstallProgress.IsEmpty())
-		{
+	void uninstall_progress(const libdnf5::base::TransactionPackage &item, uint64_t amount, uint64_t total) override {
+		if (!onUninstallProgress.IsEmpty()) {
 			onUninstallProgress.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, amount),
@@ -282,12 +222,8 @@ private:
 		}
 	}
 
-	void uninstall_start(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t total) override
-	{
-		if (!onUninstallStart.IsEmpty())
-		{
+	void uninstall_start(const libdnf5::base::TransactionPackage &item, uint64_t total) override {
+		if (!onUninstallStart.IsEmpty()) {
 			onUninstallStart.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, total),
@@ -295,13 +231,8 @@ private:
 		}
 	}
 
-	void uninstall_stop(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t amount,
-		uint64_t total) override
-	{
-		if (!onUninstallStop.IsEmpty())
-		{
+	void uninstall_stop(const libdnf5::base::TransactionPackage &item, uint64_t amount, uint64_t total) override {
+		if (!onUninstallStop.IsEmpty()) {
 			onUninstallStop.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, amount),
@@ -310,14 +241,12 @@ private:
 		}
 	}
 
-	void unpack_error(const libdnf5::base::TransactionPackage &item) override
-	{
+	void unpack_error(const libdnf5::base::TransactionPackage &item) override {
 		if (!onUnpackError.IsEmpty())
 			onUnpackError.Call({fromTxPackage(env, item)});
 	}
 
-	void cpio_error(const libdnf5::base::TransactionPackage &item) override
-	{
+	void cpio_error(const libdnf5::base::TransactionPackage &item) override {
 		if (!onCpioError.IsEmpty())
 			onCpioError.Call({fromTxPackage(env, item)});
 	}
@@ -326,10 +255,9 @@ private:
 		const libdnf5::base::TransactionPackage *item,
 		libdnf5::rpm::Nevra nevra,
 		ScriptType type,
-		uint64_t return_code) override
-	{
-		if (!onScriptError.IsEmpty())
-		{
+		uint64_t return_code
+	) override {
+		if (!onScriptError.IsEmpty()) {
 			onScriptError.Call({
 				fromOptionalTxPackage(item),
 				fromNevra(env, nevra),
@@ -342,10 +270,9 @@ private:
 	void script_start(
 		const libdnf5::base::TransactionPackage *item,
 		libdnf5::rpm::Nevra nevra,
-		ScriptType type) override
-	{
-		if (!onScriptStart.IsEmpty())
-		{
+		ScriptType type
+	) override {
+		if (!onScriptStart.IsEmpty()) {
 			onScriptStart.Call({
 				fromOptionalTxPackage(item),
 				fromNevra(env, nevra),
@@ -358,10 +285,9 @@ private:
 		const libdnf5::base::TransactionPackage *item,
 		libdnf5::rpm::Nevra nevra,
 		ScriptType type,
-		uint64_t return_code) override
-	{
-		if (!onScriptStop.IsEmpty())
-		{
+		uint64_t return_code
+	) override {
+		if (!onScriptStop.IsEmpty()) {
 			onScriptStop.Call({
 				fromOptionalTxPackage(item),
 				fromNevra(env, nevra),
@@ -371,13 +297,8 @@ private:
 		}
 	}
 
-	void elem_progress(
-		const libdnf5::base::TransactionPackage &item,
-		uint64_t amount,
-		uint64_t total) override
-	{
-		if (!onElemProgress.IsEmpty())
-		{
+	void elem_progress(const libdnf5::base::TransactionPackage &item, uint64_t amount, uint64_t total) override {
+		if (!onElemProgress.IsEmpty()) {
 			onElemProgress.Call({
 				fromTxPackage(env, item),
 				BigInt::New(env, amount),
@@ -386,10 +307,8 @@ private:
 		}
 	}
 
-	void verify_progress(uint64_t amount, uint64_t total) override
-	{
-		if (!onVerifyProgress.IsEmpty())
-		{
+	void verify_progress(uint64_t amount, uint64_t total) override {
+		if (!onVerifyProgress.IsEmpty()) {
 			onVerifyProgress.Call({
 				BigInt::New(env, amount),
 				BigInt::New(env, total),
@@ -397,14 +316,12 @@ private:
 		}
 	}
 
-	void verify_start(uint64_t total) override
-	{
+	void verify_start(uint64_t total) override {
 		if (!onVerifyStart.IsEmpty())
 			onVerifyStart.Call({BigInt::New(env, total)});
 	}
 
-	void verify_stop(uint64_t total) override
-	{
+	void verify_stop(uint64_t total) override {
 		if (!onVerifyStop.IsEmpty())
 			onVerifyStop.Call({BigInt::New(env, total)});
 	}

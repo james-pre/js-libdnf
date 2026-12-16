@@ -1,10 +1,8 @@
-
 #include "goal.hxx"
 #include "query.hxx"
 #include "schema.hxx"
 
-struct GoalOperation
-{
+struct GoalOperation {
 	std::string type;
 	std::optional<std::string> spec;
 	std::optional<std::string> reason;
@@ -14,15 +12,12 @@ struct GoalOperation
 	std::optional<std::vector<Value>> packages;
 };
 
-struct GoalOptions
-{
+struct GoalOptions {
 	bool allowErasing;
 	std::vector<GoalOperation> operations;
 };
 
-libdnf5::transaction::TransactionItemReason requireReason(const GoalOperation &op)
-{
-
+libdnf5::transaction::TransactionItemReason requireReason(const GoalOperation &op) {
 	if (!op.reason.has_value())
 		throw std::runtime_error("'reason' is required");
 
@@ -35,27 +30,27 @@ static const auto goalSchema = s::object<GoalOptions>({
 	s::field<&GoalOptions::allowErasing>("allowErasing", s::boolean().coerce().defaultTo(false)),
 	s::field<&GoalOptions::operations>(
 		"operations",
-		s::array(s::object<GoalOperation>({
-			s::field<&GoalOperation::type>("type", s::string()),
-			s::field<&GoalOperation::spec>("spec", s::string().coerce().optional()),
-			s::field<&GoalOperation::reason>("reason", s::string().optional()),
-			s::field<&GoalOperation::groupId>("groupId", s::string().optional()),
-			s::field<&GoalOperation::path>("path", s::string().optional()),
-			s::field<&GoalOperation::minimal>("minimal", s::boolean().coerce().defaultTo(false)),
-			s::field<&GoalOperation::packages>("packages", s::array(s::js_value()).optional()),
-		}))),
+		s::array(
+			s::object<GoalOperation>({
+				s::field<&GoalOperation::type>("type", s::string()),
+				s::field<&GoalOperation::spec>("spec", s::string().coerce().optional()),
+				s::field<&GoalOperation::reason>("reason", s::string().optional()),
+				s::field<&GoalOperation::groupId>("groupId", s::string().optional()),
+				s::field<&GoalOperation::path>("path", s::string().optional()),
+				s::field<&GoalOperation::minimal>("minimal", s::boolean().coerce().defaultTo(false)),
+				s::field<&GoalOperation::packages>("packages", s::array(s::js_value()).optional()),
+			})
+		)
+	),
 });
 
-void createGoal(libdnf5::Goal &goal, const Object &rawOptions)
-{
+void createGoal(libdnf5::Goal &goal, const Object &rawOptions) {
 	Env env = rawOptions.Env();
 	GoalOptions options = goalSchema.parse(rawOptions);
 
 	goal.set_allow_erasing(options.allowErasing);
 
-	for (const auto &op : options.operations)
-	{
-
+	for (const auto &op : options.operations) {
 		const std::string type = op.type;
 		const std::string spec = op.spec.value_or("");
 
@@ -95,8 +90,7 @@ void createGoal(libdnf5::Goal &goal, const Object &rawOptions)
 			goal.add_rpm_downgrade(spec, settings);
 		else if (type == "rpm_install")
 			goal.add_rpm_install(spec, settings);
-		else if (type == "rpm_install_or_reinstall")
-		{
+		else if (type == "rpm_install_or_reinstall") {
 			if (!op.packages.has_value())
 				throw Error::New(env, "Missing 'packages' for 'rpm_install_or_reinstall' operation");
 
@@ -106,28 +100,23 @@ void createGoal(libdnf5::Goal &goal, const Object &rawOptions)
 				package_set.add(pkg);
 
 			goal.add_rpm_install_or_reinstall(package_set, settings);
-		}
-		else if (type == "rpm_reason_change")
-		{
+		} else if (type == "rpm_reason_change") {
 			if (!op.groupId.has_value())
 				throw Error::New(env, "Missing 'groupId' for 'rpm_reason_change' operation");
 
 			goal.add_rpm_reason_change(spec, requireReason(op), op.groupId.value(), settings);
-		}
-		else if (type == "rpm_reinstall")
+		} else if (type == "rpm_reinstall")
 			goal.add_rpm_reinstall(spec, settings);
 		else if (type == "rpm_remove")
 			goal.add_rpm_remove(spec, settings);
 		else if (type == "rpm_upgrade")
 			goal.add_rpm_upgrade(spec, settings, op.minimal);
-		else if (type == "serialized_transaction")
-		{
+		else if (type == "serialized_transaction") {
 			if (!op.path.has_value())
 				throw Error::New(env, "Missing 'path' for 'serialized_transaction' operation");
 
 			goal.add_serialized_transaction(op.path.value(), settings);
-		}
-		else if (type == "upgrade")
+		} else if (type == "upgrade")
 			goal.add_upgrade(spec, settings);
 		else
 			throw Error::New(env, "Invalid operation: " + type);

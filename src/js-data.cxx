@@ -1,19 +1,15 @@
-
 #include "common.hxx"
 #include "js-data.hxx"
 #include <string>
 
-Value fromNullableString(const Env &env, const char *value)
-{
+Value fromNullableString(const Env &env, const char *value) {
 	if (!value)
 		return env.Null();
 
 	return String::New(env, value);
 }
 
-std::vector<std::string> toStringVector(const Array &array)
-{
-
+std::vector<std::string> toStringVector(const Array &array) {
 	std::vector<std::string> result;
 	for (unsigned int i = 0; i < array.Length(); i++)
 		result.push_back(array.Get(i).ToString().Utf8Value());
@@ -21,8 +17,7 @@ std::vector<std::string> toStringVector(const Array &array)
 	return result;
 }
 
-Array fromStringVector(const Env &env, const std::vector<std::string> &strings)
-{
+Array fromStringVector(const Env &env, const std::vector<std::string> &strings) {
 	Array result = Array::New(env);
 	for (const auto &str : strings)
 		result.Set(result.Length(), String::New(env, str));
@@ -30,8 +25,7 @@ Array fromStringVector(const Env &env, const std::vector<std::string> &strings)
 	return result;
 }
 
-Object fromReldep(const Env &env, const libdnf5::rpm::Reldep &reldep)
-{
+Object fromReldep(const Env &env, const libdnf5::rpm::Reldep &reldep) {
 	Object result = Object::New(env);
 
 	result.Set("id", reldep.get_id().id);
@@ -43,18 +37,15 @@ Object fromReldep(const Env &env, const libdnf5::rpm::Reldep &reldep)
 	return result;
 }
 
-Array fromReldepList(const Env &env, const libdnf5::rpm::ReldepList &reldeps)
-{
+Array fromReldepList(const Env &env, const libdnf5::rpm::ReldepList &reldeps) {
 	Array result = Array::New(env);
-	for (const auto &reldep : reldeps)
-	{
+	for (const auto &reldep : reldeps) {
 		result.Set(result.Length(), fromReldep(env, reldep));
 	}
 	return result;
 }
 
-Object fromChangelog(const Env &env, const libdnf5::rpm::Changelog &changelog)
-{
+Object fromChangelog(const Env &env, const libdnf5::rpm::Changelog &changelog) {
 	Object result = Object::New(env);
 	result.Set("author", changelog.get_author());
 	result.Set("date", Date::New(env, changelog.get_timestamp() * 1000));
@@ -62,16 +53,14 @@ Object fromChangelog(const Env &env, const libdnf5::rpm::Changelog &changelog)
 	return result;
 }
 
-Object fromChecksum(const Env &env, const libdnf5::rpm::Checksum &checksum)
-{
+Object fromChecksum(const Env &env, const libdnf5::rpm::Checksum &checksum) {
 	Object result = Object::New(env);
 	result.Set("type", checksum.get_type_str());
 	result.Set("value", checksum.get_checksum());
 	return result;
 }
 
-Object fromPackage(const Env &env, const libdnf5::rpm::Package &pkg)
-{
+Object fromPackage(const Env &env, const libdnf5::rpm::Package &pkg) {
 	Object result = Object::New(env);
 
 	result.Set("id", pkg.get_id().id);
@@ -137,8 +126,7 @@ Object fromPackage(const Env &env, const libdnf5::rpm::Package &pkg)
 	return result;
 }
 
-Object fromNevra(const Env &env, const libdnf5::rpm::Nevra &nevra)
-{
+Object fromNevra(const Env &env, const libdnf5::rpm::Nevra &nevra) {
 	Object result = Object::New(env);
 	result.Set("name", nevra.get_name());
 	result.Set("epoch", nevra.get_epoch());
@@ -148,8 +136,7 @@ Object fromNevra(const Env &env, const libdnf5::rpm::Nevra &nevra)
 	return result;
 }
 
-Object fromCompPackage(const Env &env, const libdnf5::comps::Package &pkg)
-{
+Object fromCompPackage(const Env &env, const libdnf5::comps::Package &pkg) {
 	Object result = Object::New(env);
 	result.Set("name", pkg.get_name());
 	result.Set("type", pkg.get_type_string());
@@ -157,8 +144,7 @@ Object fromCompPackage(const Env &env, const libdnf5::comps::Package &pkg)
 	return result;
 }
 
-Object fromGroup(const Env &env, libdnf5::comps::Group &group)
-{
+Object fromGroup(const Env &env, libdnf5::comps::Group &group) {
 	Object result = Object::New(env);
 
 	result.Set("id", group.get_groupid());
@@ -174,8 +160,7 @@ Object fromGroup(const Env &env, libdnf5::comps::Group &group)
 	return result;
 }
 
-Object fromTxGroup(const Env &env, const libdnf5::base::TransactionGroup &txgroup)
-{
+Object fromTxGroup(const Env &env, const libdnf5::base::TransactionGroup &txgroup) {
 	Object result = Object::New(env);
 
 	auto group = txgroup.get_group();
@@ -187,8 +172,7 @@ Object fromTxGroup(const Env &env, const libdnf5::base::TransactionGroup &txgrou
 	return result;
 }
 
-Object fromTxPackage(const Env &env, const libdnf5::base::TransactionPackage &txpkg)
-{
+Object fromTxPackage(const Env &env, const libdnf5::base::TransactionPackage &txpkg) {
 	Object result = Object::New(env);
 
 	result.Set("package", fromPackage(env, txpkg.get_package()));

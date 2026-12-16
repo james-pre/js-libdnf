@@ -5,17 +5,15 @@
 #include <memory>
 #include <libdnf5/base/transaction.hpp>
 
-class Transaction final : public ObjectWrap<Transaction>
-{
-
-public:
+class Transaction final : public ObjectWrap<Transaction> {
+  public:
 	static FunctionReference constructor;
 
 	static void Init(const Napi::Env &env, Object &exports);
 
 	Transaction(const CallbackInfo &info);
 
-private:
+  private:
 	std::unique_ptr<libdnf5::base::Transaction> transaction;
 
 	Napi::Value getPackages(const CallbackInfo &info);

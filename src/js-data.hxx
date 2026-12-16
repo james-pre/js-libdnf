@@ -1,13 +1,10 @@
-
 #pragma once
 
 #include <libdnf5/comps/group/group.hpp>
 #include "common.hxx"
 
 // JS Array -> std::vector<T>
-template <typename T, typename Convert>
-std::vector<T> toVector(const Array &array, Convert &&convert)
-{
+template <typename T, typename Convert> std::vector<T> toVector(const Array &array, Convert &&convert) {
 	std::vector<T> result;
 	result.reserve(array.Length());
 
@@ -19,8 +16,7 @@ std::vector<T> toVector(const Array &array, Convert &&convert)
 
 // std::vector<T> -> JS Array
 template <typename T, typename Convert>
-Array fromVector(const Env &env, const std::vector<T> &values, Convert &&convert)
-{
+Array fromVector(const Env &env, const std::vector<T> &values, Convert &&convert) {
 	Array result = Array::New(env, values.size());
 
 	for (uint32_t i = 0; i < values.size(); i++)

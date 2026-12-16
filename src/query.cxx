@@ -3,9 +3,7 @@
 #include "js-data.hxx"
 #include "schema.hxx"
 
-QueryCmp toQueryCmp(const std::string cmp)
-{
-
+QueryCmp toQueryCmp(const std::string cmp) {
 	if (cmp == "eq")
 		return QueryCmp::EQ;
 	else if (cmp == "neq")
@@ -58,40 +56,34 @@ QueryCmp toQueryCmp(const std::string cmp)
 		throw std::runtime_error("Invalid comparison operator: " + cmp);
 }
 
-template <typename T>
-std::vector<T> valueFromSingleOrArray(std::variant<std::vector<T>, T> value)
-{
+template <typename T> std::vector<T> valueFromSingleOrArray(std::variant<std::vector<T>, T> value) {
 	if (value.index() == 0)
 		return std::get<0>(value);
 	else
 		return std::vector<T>{std::get<1>(value)};
 }
 
-libdnf5::advisory::AdvisoryQuery createAdvisoryQuery(const std::vector<AdvisoryQueryFilter> &filters)
-{
+libdnf5::advisory::AdvisoryQuery createAdvisoryQuery(const std::vector<AdvisoryQueryFilter> &filters) {
 	if (filters.empty())
 		throw std::runtime_error("Expected advisory filters");
 
 	libdnf5::advisory::AdvisoryQuery query(base);
 
-	for (const auto &filter : filters)
-	{
+	for (const auto &filter : filters) {
 		const std::string field = filter.filter;
 		const std::vector<std::string> value = valueFromSingleOrArray(filter.value);
 		const QueryCmp cmp = toQueryCmp(filter.cmp);
 
 		if (field == "name")
 			query.filter_name(value, cmp);
-		else if (field == "packages")
-		{
+		else if (field == "packages") {
 			std::vector<libdnf5::rpm::Nevra> nerva;
 			nerva.reserve(value.size());
 			for (const auto &str : value)
 				nerva.append_range(libdnf5::rpm::Nevra::parse(str));
 
 			query.filter_packages(nerva, cmp);
-		}
-		else if (field == "reference")
+		} else if (field == "reference")
 			query.filter_reference(value, cmp);
 		else if (field == "severity")
 			query.filter_severity(value, cmp);
@@ -101,12 +93,10 @@ libdnf5::advisory::AdvisoryQuery createAdvisoryQuery(const std::vector<AdvisoryQ
 	return query;
 }
 
-libdnf5::comps::GroupQuery createGroupQuery(const std::vector<GroupQueryFilter> &filters)
-{
+libdnf5::comps::GroupQuery createGroupQuery(const std::vector<GroupQueryFilter> &filters) {
 	libdnf5::comps::GroupQuery query(base);
 
-	for (const auto &filter : filters)
-	{
+	for (const auto &filter : filters) {
 		const std::string field = filter.type;
 		const std::vector<std::string> value = valueFromSingleOrArray(filter.value);
 		const QueryCmp cmp = toQueryCmp(filter.cmp);
@@ -130,15 +120,14 @@ libdnf5::comps::GroupQuery createGroupQuery(const std::vector<GroupQueryFilter> 
 	return query;
 }
 
-libdnf5::rpm::PackageQuery createPackageQuery(const std::vector<PackageQueryFilter> &filters)
-{
+libdnf5::rpm::PackageQuery createPackageQuery(const std::vector<PackageQueryFilter> &filters) {
 	libdnf5::rpm::PackageQuery query(base);
 
-	for (const auto &filter : filters)
-	{
+	for (const auto &filter : filters) {
 		const std::string field = filter.type;
 		const std::vector<std::string> value = valueFromSingleOrArray(filter.value);
-		const std::vector<AdvisoryQueryFilter> advisories = filter.advisories.value_or(std::vector<AdvisoryQueryFilter>({}));
+		const std::vector<AdvisoryQueryFilter> advisories =
+			filter.advisories.value_or(std::vector<AdvisoryQueryFilter>({}));
 		const QueryCmp cmp = toQueryCmp(filter.cmp);
 
 		if (field == "advisories")
@@ -181,13 +170,11 @@ libdnf5::rpm::PackageQuery createPackageQuery(const std::vector<PackageQueryFilt
 			query.filter_latest_evr(filter.limit);
 		else if (field == "latest_evr_any_arch")
 			query.filter_latest_evr_any_arch(filter.limit);
-		else if (field == "latest_unresolved_advisories")
-		{
+		else if (field == "latest_unresolved_advisories") {
 			libdnf5::rpm::PackageQuery installed(base);
 			installed.filter_installed();
 			query.filter_latest_unresolved_advisories(createAdvisoryQuery(advisories), installed, cmp);
-		}
-		else if (field == "leaves")
+		} else if (field == "leaves")
 			query.filter_leaves();
 		else if (field == "leaves_groups")
 			query.filter_leaves_groups();
@@ -195,8 +182,7 @@ libdnf5::rpm::PackageQuery createPackageQuery(const std::vector<PackageQueryFilt
 			query.filter_location(value, cmp);
 		else if (field == "name")
 			query.filter_name(value, cmp);
-		else if (field == "name_arch")
-		{
+		else if (field == "name_arch") {
 			libdnf5::rpm::PackageSet package_set(base);
 
 			if (filter.na_from.empty())
@@ -206,8 +192,7 @@ libdnf5::rpm::PackageQuery createPackageQuery(const std::vector<PackageQueryFilt
 				package_set.add(pkg);
 
 			query.filter_name_arch(package_set, cmp);
-		}
-		else if (field == "nevra")
+		} else if (field == "nevra")
 			query.filter_nevra(value, cmp);
 		else if (field == "obsoletes")
 			query.filter_obsoletes(value, cmp);
