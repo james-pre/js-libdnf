@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.30)
 project(libdnf5)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -22,6 +22,12 @@ if(NOT DNF_LIB)
 	message(FATAL_ERROR "Could not find libdnf5 library. Install libdnf5.")
 endif()
 
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/deps/napi-schema/CMakeLists.txt")
+	message(FATAL_ERROR "napi-schema is missing. Run `git submodule update --init`.")
+endif()
+
+add_subdirectory(deps/napi-schema)
+
 file(GLOB SRC "src/*")
 
 add_library(${PROJECT_NAME} SHARED ${SRC} ${CMAKE_JS_SRC})
@@ -33,5 +39,6 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 )
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_JS_INC})
 target_include_directories(${PROJECT_NAME} PRIVATE ${DNF_INCLUDE_DIR})
-target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_JS_LIB} ${DNF_LIB})
-target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
+target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_JS_LIB} ${DNF_LIB} napi-schema)
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_26)
+target_compile_options(${PROJECT_NAME} PRIVATE -freflection)

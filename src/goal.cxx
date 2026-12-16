@@ -1,20 +1,21 @@
 #include "goal.hxx"
 #include "query.hxx"
-#include "schema.hxx"
+
+namespace s = schema;
 
 struct GoalOperation {
-	std::string type;
-	std::optional<std::string> spec;
-	std::optional<std::string> reason;
-	std::optional<std::string> groupId;
-	std::optional<std::string> path;
-	bool minimal;
-	std::optional<std::vector<Value>> packages;
+	[[= s::string()]] std::string type;
+	[[= s::string().coerce().optional()]] std::optional<std::string> spec;
+	[[= s::string().optional()]] std::optional<std::string> reason;
+	[[= s::string().optional()]] std::optional<std::string> groupId;
+	[[= s::string().optional()]] std::optional<std::string> path;
+	[[= s::boolean().coerce().defaultTo(false)]] bool minimal;
+	[[= s::array(s::js_value()).optional()]] std::optional<std::vector<Value>> packages;
 };
 
 struct GoalOptions {
-	bool allowErasing;
-	std::vector<GoalOperation> operations;
+	[[= s::boolean().coerce().defaultTo(false)]] bool allowErasing;
+	[[= s::array(s::object<GoalOperation>())]] std::vector<GoalOperation> operations;
 };
 
 libdnf5::transaction::TransactionItemReason requireReason(const GoalOperation &op) {
@@ -24,29 +25,9 @@ libdnf5::transaction::TransactionItemReason requireReason(const GoalOperation &o
 	return libdnf5::transaction::transaction_item_reason_from_string(op.reason.value());
 }
 
-namespace s = schema;
-
-static const auto goalSchema = s::object<GoalOptions>({
-	s::field<&GoalOptions::allowErasing>("allowErasing", s::boolean().coerce().defaultTo(false)),
-	s::field<&GoalOptions::operations>(
-		"operations",
-		s::array(
-			s::object<GoalOperation>({
-				s::field<&GoalOperation::type>("type", s::string()),
-				s::field<&GoalOperation::spec>("spec", s::string().coerce().optional()),
-				s::field<&GoalOperation::reason>("reason", s::string().optional()),
-				s::field<&GoalOperation::groupId>("groupId", s::string().optional()),
-				s::field<&GoalOperation::path>("path", s::string().optional()),
-				s::field<&GoalOperation::minimal>("minimal", s::boolean().coerce().defaultTo(false)),
-				s::field<&GoalOperation::packages>("packages", s::array(s::js_value()).optional()),
-			})
-		)
-	),
-});
-
 void createGoal(libdnf5::Goal &goal, const Object &rawOptions) {
 	Env env = rawOptions.Env();
-	GoalOptions options = goalSchema.parse(rawOptions);
+	GoalOptions options = s::parse<GoalOptions>(rawOptions);
 
 	goal.set_allow_erasing(options.allowErasing);
 

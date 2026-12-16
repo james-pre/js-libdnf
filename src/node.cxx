@@ -34,23 +34,13 @@ Value QueryGroups(const CallbackInfo &args) {
 }
 
 struct LoadReposOptions {
-	bool write;
-	bool blocking;
-	bool downloadRequired;
+	[[= schema::boolean().coerce().defaultTo(true)]] bool write;
+	[[= schema::boolean().coerce().defaultTo(true)]] bool blocking;
+	[[= schema::boolean().coerce().defaultTo(false)]] bool downloadRequired;
 };
 
 static const auto LoadReposOptionsSchema =
-	schema::object<LoadReposOptions>(
-		{
-			schema::field<&LoadReposOptions::write>("write", schema::boolean().coerce().defaultTo(true)),
-			schema::field<&LoadReposOptions::blocking>("blocking", schema::boolean().coerce().defaultTo(true)),
-			schema::field<&LoadReposOptions::downloadRequired>(
-				"downloadRequired",
-				schema::boolean().coerce().defaultTo(false)
-			),
-		}
-	)
-		.defaultTo(LoadReposOptions{true, true, false});
+	schema::object<LoadReposOptions>().defaultTo(LoadReposOptions{true, true, false});
 
 Value LoadRepos(const CallbackInfo &args) {
 	Env env = args.Env();

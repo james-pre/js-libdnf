@@ -1,7 +1,6 @@
 #include "common.hxx"
 #include "query.hxx"
 #include "js-data.hxx"
-#include "schema.hxx"
 
 QueryCmp toQueryCmp(const std::string cmp) {
 	if (cmp == "eq")
